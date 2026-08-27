@@ -1,0 +1,4 @@
+# Secrets must never leave this machine.
+profile.secrets.ps12
+# Machine-local settings and state.
+profile.config.json
