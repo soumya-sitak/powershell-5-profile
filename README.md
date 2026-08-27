@@ -69,12 +69,12 @@ Set-ProfileOption ShowClock $false -Persist
 
 Until then, the defaults in `Microsoft.PowerShell_profile.ps1` apply.
 
-**`profile.secrets.ps1`** — API keys and tokens. Create it only if you need
-secrets loaded into your shell:
+**`profile.secrets.ps1`** — API keys and tokens. Copy the template and edit
+locally:
 
 ```powershell
-# profile.secrets.ps1  (example — do not commit)
-$env:MY_API_KEY = 'your-key-here'
+Copy-Item profile.secrets.example.ps1 profile.secrets.ps1
+# then edit profile.secrets.ps1 with your keys
 ```
 
 ### Optional extras
@@ -125,9 +125,11 @@ profile files are saved as UTF-8 with BOM (see [Tips](#tips)).
 | `profile.d\70-aliases.ps1`         | Short names for everything                            |
 | `profile.d\80-integrations.ps1`    | PATH wiring, Node toolchain, secrets, session hooks   |
 | `profile.d\90-banner.ps1`          | Startup splash, `sysinfo`, `cheat`                    |
+| `profile.secrets.example.ps1`      | Template to copy for `profile.secrets.ps1`            |
 
 Local-only files (`profile.config.json`, `profile.secrets.ps1`) are described
-in [Installation](#local-only-files-not-in-git).
+in [Installation](#local-only-files-not-in-git). Use `profile.secrets.example.ps1`
+as the starting point for secrets.
 
 Files load in filename order. To add your own, drop a `95-mine.ps1` into
 `profile.d`; it will be picked up automatically. If a module throws, the loader
