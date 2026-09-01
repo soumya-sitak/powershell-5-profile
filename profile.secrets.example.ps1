@@ -9,5 +9,4 @@
 #  Keep every API key, token and connection string in the local copy only.
 # ---------------------------------------------------------------------------
 
-$env:MY_API_KEY = 'your-key-here'
 # $env:CURSOR_API_KEY = 'your-key-here'
