@@ -10,3 +10,9 @@
 # ---------------------------------------------------------------------------
 
 # $env:CURSOR_API_KEY = 'your-key-here'
+
+$env:ANTHROPIC_BASE_URL   = 'https://openrouter.ai/api'
+$env:ANTHROPIC_AUTH_TOKEN = ''
+$env:OPENROUTER_API_KEY   = ''
+$env:ANTHROPIC_MODEL      = 'minimax/minimax-m3:free'
+$env:CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT = '1'
