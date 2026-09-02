@@ -131,18 +131,6 @@ function Set-LocationUp {
 #  Colourised directory listing
 # ---------------------------------------------------------------------------
 
-$Global:PSExtColors = @{}
-function Register-ExtColor {
-    param([string]$Slot, [string[]]$Extensions)
-    foreach ($e in $Extensions) { $Global:PSExtColors[$e] = $Slot }
-}
-
-Register-ExtColor Exe     @('.exe', '.msi', '.bat', '.cmd', '.com', '.ps1', '.psm1', '.psd1', '.sh')
-Register-ExtColor Archive @('.zip', '.7z', '.rar', '.tar', '.gz', '.bz2', '.xz', '.jar', '.nupkg', '.iso')
-Register-ExtColor Code    @('.js', '.ts', '.tsx', '.jsx', '.py', '.java', '.cs', '.go', '.rs', '.rb', '.php', '.c', '.cpp', '.h', '.sql')
-Register-ExtColor Doc     @('.md', '.txt', '.json', '.xml', '.yml', '.yaml', '.toml', '.ini', '.csv', '.log', '.pdf', '.docx', '.xlsx')
-Register-ExtColor Media   @('.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.bmp', '.webp', '.mp3', '.mp4', '.mkv', '.wav', '.mov')
-
 function Format-FileSize {
     param([long]$Bytes)
     if ($Bytes -lt 1024)      { return ('{0}B' -f $Bytes) }
@@ -154,7 +142,7 @@ function Format-FileSize {
 function Get-ColorfulChildItem {
     <#
         .SYNOPSIS
-        Directory listing with per-type colours, human sizes, directories first.
+        Directory listing with human sizes, directories first (minimal colors).
 
         .PARAMETER All
         Include hidden and system entries.
@@ -174,57 +162,29 @@ function Get-ColorfulChildItem {
 
     if (-not $items) { Write-Host "  (empty)" -ForegroundColor DarkGray; return }
 
-    $t = $PSTheme
     Write-Host ''
     foreach ($i in $items) {
         $isDir = $i.PSIsContainer
         $hidden = $i.Attributes -band [IO.FileAttributes]::Hidden
 
         if ($isDir) {
-            $color = $t.Dir
+            $color = 'Cyan'
             $size  = '     -'
             $name  = $i.Name + '\'
         } else {
-            $slot  = $Global:PSExtColors[$i.Extension.ToLower()]
-            if (-not $slot) { $slot = 'Text' }
-            $color = $t[$slot]
+            $color = 'White'
             $size  = (Format-FileSize $i.Length).PadLeft(6)
             $name  = $i.Name
         }
-        if ($hidden) { $color = $t.Overlay }
+        if ($hidden) { $color = 'DarkGray' }
 
         $stamp = $i.LastWriteTime.ToString('dd MMM HH:mm')
-        Write-Host ("  {0}{1,6}{2}  {3}{4}{5}  {6}{7}{8}" -f
-            $t.Muted, $size, $RESET,
-            $t.Overlay, $stamp, $RESET,
-            $color, $name, $RESET)
+        Write-Host ("  {0,6}  {1}  {2}" -f $size, $stamp, $name) -ForegroundColor $color
     }
 
     $dirs  = @($items | Where-Object PSIsContainer).Count
     $files = $items.Count - $dirs
     $bytes = ($items | Where-Object { -not $_.PSIsContainer } | Measure-Object Length -Sum).Sum
-    Write-Host ("  {0}{1} dirs {2} files {3}{4}" -f
-        $t.Frame, $dirs, $files, (Format-FileSize ([long]$bytes)), $RESET)
+    Write-Host ("  {0} dirs {1} files {2}" -f $dirs, $files, (Format-FileSize ([long]$bytes)))
     Write-Host ''
-}
-
-function Get-DirectorySize {
-    <#  Total size of a tree, plus the largest children.  #>
-    [CmdletBinding()]
-    param([Parameter(Position = 0)][string]$Path = '.', [int]$Top = 10)
-
-    $resolved = (Resolve-Path -LiteralPath $Path).Path
-    Write-Host "  scanning $resolved ..." -ForegroundColor DarkGray
-
-    Get-ChildItem -LiteralPath $resolved -Force -ErrorAction SilentlyContinue | ForEach-Object {
-        $bytes = if ($_.PSIsContainer) {
-            (Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
-                Measure-Object Length -Sum).Sum
-        } else { $_.Length }
-        [pscustomobject]@{
-            Name  = $_.Name
-            Size  = Format-FileSize ([long]$bytes)
-            Bytes = [long]$bytes
-        }
-    } | Sort-Object Bytes -Descending | Select-Object -First $Top Name, Size
 }

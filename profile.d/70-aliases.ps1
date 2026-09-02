@@ -20,7 +20,6 @@ Set-Alias -Name 'home'  -Value Set-LocationHome        -Force
 
 Set-Alias -Name ll     -Value Get-ColorfulChildItem     -Force
 Set-Alias -Name la     -Value Get-ColorfulChildItemAll  -Force
-Set-Alias -Name lsd    -Value Get-DirectorySize         -Force
 Set-Alias -Name j      -Value Set-FrecentLocation       -Force
 Set-Alias -Name up     -Value Set-LocationUp            -Force
 
@@ -35,17 +34,10 @@ Set-Alias -Name killp  -Value Stop-ProcessByName        -Force
 Set-Alias -Name hash   -Value Get-FileHashShort         -Force
 Set-Alias -Name path   -Value Show-EnvironmentPath      -Force
 Set-Alias -Name hist   -Value Get-HistorySearch         -Force
-Set-Alias -Name myip   -Value Get-PublicIP              -Force
 Set-Alias -Name uptime -Value Get-SystemUptime          -Force
-Set-Alias -Name weather -Value Get-Weather              -Force
 
 Set-Alias -Name ep     -Value Edit-Profile              -Force
 Set-Alias -Name reload -Value Invoke-ProfileReload      -Force
-Set-Alias -Name theme  -Value Set-PromptTheme           -Force
-Set-Alias -Name colors -Value Show-Palette              -Force
-Set-Alias -Name cheat  -Value Show-Cheatsheet           -Force
-Set-Alias -Name sysinfo -Value Show-SystemInfo          -Force
-Set-Alias -Name ff     -Value Show-SystemInfo           -Force
 
 if ($PSProfile.GitAliases) {
     # NOTE: `gc` shadows the built-in Get-Content alias in interactive sessions.

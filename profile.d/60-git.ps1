@@ -64,10 +64,10 @@ function Get-GitRepositoryOverview {
     $stashes = @(git stash list 2>$null).Count
 
     Write-Host ''
-    Write-Host ("  {0}{1}{2}" -f $t.Accent, (Split-Path -Leaf $root), $RESET)
+    Write-Host ("  {0}{1}{2}" -f $t.Path, (Split-Path -Leaf $root), $RESET)
     Write-Host ("  {0}branch {1}{2}"  -f $t.Muted, $t.Git,  $branch)
-    if ($remote) { Write-Host ("  {0}remote {1}{2}" -f $t.Muted, $t.Info, $remote) }
-    Write-Host ("  {0}head   {1}{2}"  -f $t.Muted, $t.Text, $last)
-    Write-Host ("  {0}dirty  {1}{2} file(s), {3} stash(es){4}" -f $t.Muted, $t.Warn, $changed, $stashes, $RESET)
+    if ($remote) { Write-Host ("  {0}remote {1}{2}" -f $t.Muted, $t.Path, $remote) }
+    Write-Host ("  {0}head   {1}{2}"  -f $t.Muted, $t.Path, $last)
+    Write-Host ("  {0}dirty  {1}{2} file(s), {3} stash(es){4}" -f $t.Muted, $t.Err, $changed, $stashes, $RESET)
     Write-Host ''
 }

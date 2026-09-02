@@ -69,7 +69,7 @@ function Search-Text {
             Write-Host ("  {0}{1}{2}" -f $t.Path, (Resolve-Path -Relative $h.Path), $RESET)
         }
         $text = $h.Line.Trim()
-        Write-Host ("   {0}{1,5}{2}  {3}" -f $t.Overlay, $h.LineNumber, $RESET, $text)
+        Write-Host ("   {0}{1,5}{2}  {3}" -f $t.Muted, $h.LineNumber, $RESET, $text)
     }
     if (-not $hits) { Write-Host "  no matches" -ForegroundColor DarkGray }
 }
@@ -134,30 +134,6 @@ function Stop-ProcessByName {
     }
 }
 
-function Get-PublicIP {
-    <#  Public IP plus rough geolocation.  #>
-    [CmdletBinding()]
-    param()
-    try {
-        Invoke-RestMethod -Uri 'https://ipinfo.io/json' -TimeoutSec 8 |
-            Select-Object ip, city, region, country, org
-    } catch {
-        Write-Host "  lookup failed: $($_.Exception.Message)" -ForegroundColor Red
-    }
-}
-
-function Get-Weather {
-    <#  Terminal weather via wttr.in.  #>
-    [CmdletBinding()]
-    param([Parameter(Position = 0)][string]$Location = '', [switch]$Detailed)
-    $fmt = if ($Detailed) { '' } else { '?0QT' }
-    try {
-        (Invoke-WebRequest -Uri "https://wttr.in/$Location$fmt" -UserAgent 'curl' -TimeoutSec 10).Content
-    } catch {
-        Write-Host "  weather unavailable: $($_.Exception.Message)" -ForegroundColor Red
-    }
-}
-
 function Get-FileHashShort {
     <#  hash file.zip  -> SHA256 by default.  #>
     [CmdletBinding()]
@@ -186,8 +162,9 @@ function Show-EnvironmentPath {
     $t = $PSTheme
     foreach ($p in ($env:PATH -split ';' | Where-Object { $_ })) {
         $exists = Test-Path -LiteralPath $p
-        $mark   = if ($exists) { "$($t.Ok)$($Global:PSGlyph.Ok)" } else { "$($t.Err)$($Global:PSGlyph.Fail)" }
-        Write-Host ("  {0}{1}  {2}{3}{4}" -f $mark, $RESET, $(if ($exists) { $t.Text } else { $t.Overlay }), $p, $RESET)
+        $mark = if ($exists) { "$($t.Ok)+ " } else { "$($t.Err)- " }
+        $fg   = if ($exists) { $t.Path } else { $t.Muted }
+        Write-Host ("  {0}{1}  {2}{3}{4}" -f $mark, $RESET, $fg, $p, $RESET)
     }
 }
 
@@ -213,77 +190,4 @@ function Invoke-ProfileReload {
     [CmdletBinding()]
     param()
     . $PROFILE
-    Write-Host "  profile reloaded" -ForegroundColor Green
-}
-
-function Measure-ProfileStartup {
-    <#  Cold-start timing across N fresh PowerShell processes.  #>
-    [CmdletBinding()]
-    param([int]$Iterations = 3)
-    $exe = (Get-Process -Id $PID).Path
-    $times = foreach ($i in 1..$Iterations) {
-        (Measure-Command { & $exe -NoLogo -Command 'exit' }).TotalMilliseconds
-    }
-    [pscustomobject]@{
-        Runs      = $Iterations
-        AverageMs = [Math]::Round(($times | Measure-Object -Average).Average, 1)
-        MinMs     = [Math]::Round(($times | Measure-Object -Minimum).Minimum, 1)
-        MaxMs     = [Math]::Round(($times | Measure-Object -Maximum).Maximum, 1)
-        ThisSessionMs = $PSProfile.LoadTimeMs
-    }
-}
-
-function Test-Glyph {
-    <#
-        .SYNOPSIS
-        Render the prompt glyph set so you can spot missing font coverage.
-        Boxes or question marks mean the font lacks that character.
-    #>
-    [CmdletBinding()]
-    param()
-    Write-Host ''
-    Write-Host "  Active set: $(if ($PSProfile.NerdFont) { 'nerd' } else { 'standard' })" -ForegroundColor Cyan
-    foreach ($k in ($Global:PSGlyph.Keys | Sort-Object)) {
-        Write-Host ("   {0,-12} [{1}]" -f $k, $Global:PSGlyph[$k])
-    }
-    Write-Host ''
-    Write-Host "  If any box above renders as a placeholder, install a Nerd Font" -ForegroundColor DarkGray
-    Write-Host "  or keep NerdFont = false in profile.config.json." -ForegroundColor DarkGray
-    Write-Host ''
-}
-
-function Install-ProfileExtras {
-    <#
-        .SYNOPSIS
-        Install the optional modules and fonts this profile can take advantage of.
-
-        .DESCRIPTION
-        Nothing here is required. PSReadLine 2.3+ unlocks predictive IntelliSense
-        and the ListView popup; a Nerd Font unlocks the richer glyph set.
-    #>
-    [CmdletBinding()]
-    param([switch]$IncludeFont)
-
-    Write-Host ''
-    Write-Host '  Installing optional extras...' -ForegroundColor Cyan
-
-    if ($PSReadLineVersion -lt [version]'2.2.0') {
-        Write-Host "  - PSReadLine $PSReadLineVersion -> 2.3.x (enables predictions)" -ForegroundColor DarkGray
-        Install-Module PSReadLine -MinimumVersion 2.3.4 -Scope CurrentUser -Force -AllowPrerelease:$false -SkipPublisherCheck
-    } else {
-        Write-Host "  - PSReadLine $PSReadLineVersion already current" -ForegroundColor DarkGray
-    }
-
-    if ($IncludeFont) {
-        if (Get-Command winget -ErrorAction SilentlyContinue) {
-            Write-Host '  - Cascadia Code NF via winget' -ForegroundColor DarkGray
-            winget install --id Microsoft.CascadiaCode --accept-source-agreements --accept-package-agreements
-            Write-Host '    then set the terminal font to "CaskaydiaCove Nerd Font" and run: Set-ProfileOption NerdFont $true -Persist' -ForegroundColor DarkGray
-        } else {
-            Write-Host '  - winget unavailable; install a Nerd Font manually from nerdfonts.com' -ForegroundColor Yellow
-        }
-    }
-
-    Write-Host '  Done. Restart PowerShell to pick up changes.' -ForegroundColor Green
-    Write-Host ''
 }

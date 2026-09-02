@@ -1,9 +1,5 @@
-﻿# ---------------------------------------------------------------------------
-#  30-psreadline : syntax colours, history behaviour, key bindings
 # ---------------------------------------------------------------------------
-#  Every option is feature-detected: PSReadLine 2.0 (which ships with Windows
-#  PowerShell 5.1) lacks predictive IntelliSense, so those calls are skipped
-#  rather than throwing on startup.
+#  30-psreadline : minimal syntax colours, history, key bindings
 # ---------------------------------------------------------------------------
 
 if (-not (Get-Module PSReadLine)) {
@@ -21,40 +17,35 @@ function Test-RlParameter {
 }
 
 function Set-ReadLineTheme {
-    <#  Re-colour PSReadLine from the active palette.  #>
     if (-not (Get-Module PSReadLine)) { return }
-    $h = $PSTheme.Hex
+    # The trimmed palette exposes only Path / Git / Ok / Err / Muted / Time.
+    # PSReadLine wants a colour for every token, so resolve everything to one
+    # of the slots we actually have. Plain monochrome — that is the point.
+    $fg     = (Get-Fg $PSTheme.Hex.Path)
+    $dim    = (Get-Fg $PSTheme.Hex.Muted)
+    $bgSel  = (Get-Bg '#2d2d2d')
 
     $colors = @{
-        Command            = $h.Info
-        Parameter          = $h.Muted
-        Operator           = $h.Accent
-        Variable           = $h.User
-        String             = $h.Ok
-        Number             = $h.Accent
-        Type               = $h.Warn
-        Comment            = $h.Overlay
-        Keyword            = $h.User
-        Member             = $h.Path
-        Error              = $h.Err
-        ContinuationPrompt = $h.Frame
-        Emphasis           = $h.Accent
-        Default            = $h.Text
-        Selection          = "$(Get-Bg $h.Surface)$(Get-Fg $h.Text)"
+        Command            = $fg
+        Parameter          = $dim
+        Operator           = $fg
+        Variable           = $fg
+        String             = $fg
+        Number             = $fg
+        Type               = $dim
+        Comment            = $dim
+        Keyword            = $fg
+        Member             = $fg
+        Error              = (Get-Fg $PSTheme.Hex.Err)
+        ContinuationPrompt = $dim
+        Emphasis           = $fg
+        Default            = $fg
+        Selection          = "$bgSel$fg"
     }
-    # Prediction colours only exist once predictions do (PSReadLine 2.1+).
-    if ($PSReadLineVersion -ge [version]'2.1.0') {
-        $colors['InlinePrediction'] = "$(Get-Fg $h.Overlay)$ITALIC"
-    }
-    if ($PSReadLineVersion -ge [version]'2.2.0') {
-        $colors['ListPrediction']         = $h.Accent
-        $colors['ListPredictionSelected'] = "$(Get-Bg $h.Surface)$(Get-Fg $h.Text)"
-    }
-
     try { Set-PSReadLineOption -Colors $colors } catch { }
 
     try {
-        Set-PSReadLineOption -ContinuationPrompt ("$(Get-Fg $h.Frame)  $($Global:PSGlyph.Dash)$($Global:PSGlyph.Arrow) $RESET")
+        Set-PSReadLineOption -ContinuationPrompt ("$dim> $RESET")
     } catch { }
 }
 
@@ -77,13 +68,9 @@ if (Get-Module PSReadLine) {
         return $true
     }
 
-    # Predictive IntelliSense: PSReadLine 2.1+ only.
+    # Disable predictive IntelliSense
     if (Test-RlParameter 'PredictionSource') {
-        try   { Set-PSReadLineOption -PredictionSource HistoryAndPlugin }
-        catch { Set-PSReadLineOption -PredictionSource History }
-    }
-    if (Test-RlParameter 'PredictionViewStyle') {
-        try { Set-PSReadLineOption -PredictionViewStyle ListView } catch { }
+        try { Set-PSReadLineOption -PredictionSource None } catch { }
     }
 
     # --- key bindings ------------------------------------------------------
@@ -99,38 +86,14 @@ if (Get-Module PSReadLine) {
     Set-PSReadLineKeyHandler -Key Alt+d          -Function KillWord
     Set-PSReadLineKeyHandler -Key Ctrl+z         -Function Undo
     Set-PSReadLineKeyHandler -Key Ctrl+y         -Function Redo
-    Set-PSReadLineKeyHandler -Key F7             -Function HistorySearchBackward
-    Set-PSReadLineKeyHandler -Key 'Ctrl+Spacebar' -Function MenuComplete
 
-    # Surround selection (or the word at point) with quotes/brackets.
-    Set-PSReadLineKeyHandler -Chord '"' -BriefDescription SmartQuote -ScriptBlock {
-        param($key, $arg)
-        $start = $null; $length = $null
-        [Microsoft.PowerShell.PSConsoleReadLine]::GetSelectionState([ref]$start, [ref]$length)
-        $line = $null; $cursor = $null
-        [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
-        if ($start -ne -1) {
-            $text = $line.Substring($start, $length)
-            [Microsoft.PowerShell.PSConsoleReadLine]::Replace($start, $length, '"' + $text + '"')
-            return
-        }
-        [Microsoft.PowerShell.PSConsoleReadLine]::Insert('""')
-        [Microsoft.PowerShell.PSConsoleReadLine]::SetCursorPosition($cursor + 1)
-    }
+    # Alt+Enter inserts a newline instead of submitting.
+    Set-PSReadLineKeyHandler -Chord 'Alt+Enter' -Function AddLine
 
     # Ctrl+Shift+C copies the whole buffer without executing it.
     Set-PSReadLineKeyHandler -Chord 'Ctrl+Shift+c' -BriefDescription CopyBuffer -ScriptBlock {
         $line = $null; $cursor = $null
         [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
         if ($line) { Set-Clipboard -Value $line }
-    }
-
-    # Alt+Enter inserts a newline instead of submitting.
-    Set-PSReadLineKeyHandler -Chord 'Alt+Enter' -Function AddLine
-
-    # Ctrl+B prefixes the current line so it runs elevated.
-    Set-PSReadLineKeyHandler -Chord 'Alt+s' -BriefDescription PrefixSudo -ScriptBlock {
-        [Microsoft.PowerShell.PSConsoleReadLine]::BeginningOfLine()
-        [Microsoft.PowerShell.PSConsoleReadLine]::Insert('sudo ')
     }
 }

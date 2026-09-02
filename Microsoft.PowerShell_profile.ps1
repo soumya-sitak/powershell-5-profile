@@ -1,25 +1,23 @@
 ﻿#Requires -Version 5.1
 <#
     ===========================================================================
-     PowerShell profile
+     PowerShell profile (minimal)
      ---------------------------------------------------------------------
      Loader only. The interesting parts live in .\profile.d\*.ps1 and are
      dot-sourced in filename order:
 
-        00-core          ANSI colour primitives, glyphs, host detection
-        10-theme         colour palettes + live theme switching
-        20-prompt        two-line git-aware prompt
+        00-core          ANSI colour primitives, host detection
+        10-theme         minimal colour palette
+        20-prompt        minimal single-line git-aware prompt
         30-psreadline    syntax colours, history, key bindings
         40-navigation    frecency directory jumping, colourised listings
         50-utils         everyday helper commands
         60-git           short git wrappers
         70-aliases       short names
         80-integrations  PATH wiring, toolchains, secrets
-        90-banner        splash, sysinfo, cheatsheet
 
      Settings live in profile.config.json (created on first save).
      Secrets live in profile.secrets.ps1 (never committed).
-     Run `cheat` for the full command list.
     ===========================================================================
 #>
 
@@ -28,12 +26,7 @@ $script:ProfileTimer = [System.Diagnostics.Stopwatch]::StartNew()
 # --- defaults --------------------------------------------------------------
 $Global:PSProfile = [ordered]@{
     Root            = Split-Path -Parent $PSCommandPath
-    Theme           = 'catppuccin-mocha'
-    ShowBanner      = $true
-    ShowUser        = $true
-    ShowHost        = $false
     ShowClock       = $true
-    NerdFont        = $false
     GitPrompt       = $true
     GitAliases      = $true
     ClockFormat     = 'HH:mm:ss'
@@ -82,7 +75,6 @@ function Set-ProfileOption {
         Change a profile setting, optionally persisting it.
 
         .EXAMPLE
-        Set-ProfileOption ShowBanner $false -Persist
         Set-ProfileOption ClockFormat 'HH:mm' -Persist
     #>
     [CmdletBinding()]
@@ -98,8 +90,6 @@ function Set-ProfileOption {
         return
     }
     $PSProfile[$Name] = $Value
-    if ($Name -eq 'NerdFont') { Sync-Glyphs }
-    if ($Name -eq 'Theme')    { Set-PromptTheme $Value }
     if ($Persist) { Save-ProfileConfig }
 }
 
@@ -148,8 +138,7 @@ if (Test-Path -LiteralPath $profileD) {
 
 # --- activate --------------------------------------------------------------
 try {
-    Sync-Glyphs
-    Set-PromptTheme $PSProfile.Theme
+    Set-PromptTheme
     Import-DirectoryFrecency
 } catch {
     Write-Host "  profile activation error: $($_.Exception.Message)" -ForegroundColor Red
@@ -164,5 +153,7 @@ if (Test-InteractiveShell) {
     $PSDefaultParameterValues['Format-Table:AutoSize'] = $true
     $PSDefaultParameterValues['Receive-Job:Keep']      = $true
 
-    if ($PSProfile.ShowBanner) { Show-Banner }
 }
+
+$env:Path += ";$env:USERPROFILE\.local\bin"
+
